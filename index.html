@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>myongmin diary</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#fff;color:#000;font-family:"Noto Sans KR","Noto Sans TC",system-ui,sans-serif;line-height:1.6;min-height:100vh}
+header{padding:28px 20px 18px;border-bottom:1px solid #000;display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{margin:0;font-size:22px;font-weight:700;letter-spacing:-.02em}
+.sub{margin:4px 0 0;font-size:13px}
+main{max-width:760px;margin:0 auto;padding:20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:8px}
+button,label.up{font:inherit;font-size:13px;padding:9px 14px;background:#000;color:#fff;border:1px solid #000;border-radius:999px;cursor:pointer;display:inline-block}
+button:hover,label.up:hover{background:#fff;color:#000}
+button.ghost{background:#fff;color:#000}
+button.ghost:hover{background:#000;color:#fff}
+#langBtn{width:84px;padding:6px 0;font-size:12px;text-align:center}
+.dbtn{position:relative;padding:18px 0;background:#fff;color:#000;border:1px solid #000;border-radius:0;font-weight:700}
+.dbtn:hover{background:#000;color:#fff}
+.dbtn.has::after{content:"";position:absolute;top:7px;right:7px;width:6px;height:6px;border-radius:50%;background:#000}
+.dbtn.has:hover::after{background:#fff}
+.box{border:1px solid #000;padding:20px}
+.detail-head{margin:0 0 6px;font-size:13px;font-weight:700}
+.q{font-size:18px;font-weight:700;margin:0 0 14px}
+textarea{width:100%;min-height:110px;border:1px solid #000;border-radius:0;padding:10px;font:inherit;resize:vertical;background:#fff;color:#000}
+textarea:focus{outline:none;border-width:2px;padding:9px}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;align-items:center}
+input[type=file]{display:none}
+.preview{margin-top:14px;border:1px solid #000}
+.preview img,.preview video{max-width:100%;max-height:340px;display:block}
+.status{font-size:13px;margin-top:10px;min-height:1em}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>myongmin diary</h1>
+    <p class="sub" id="sub"></p>
+  </div>
+  <button id="langBtn" class="ghost"></button>
+</header>
+<main>
+  <div id="gridView">
+    <div class="grid" id="grid"></div>
+  </div>
+  <div id="detailView" class="hidden">
+    <div style="margin-bottom:14px"><button class="ghost" id="backBtn"></button></div>
+    <section class="box">
+      <h2 class="detail-head" id="dLabel"></h2>
+      <div class="q" id="dQ"></div>
+      <textarea id="dText"></textarea>
+      <div class="row">
+        <label class="up"><span id="lPhoto"></span><input type="file" id="photoIn" accept="image/*"></label>
+        <label class="up"><span id="lVideo"></span><input type="file" id="videoIn" accept="video/*"></label>
+        <button class="ghost" id="clearMedia"></button>
+      </div>
+      <div class="preview" id="preview"></div>
+      <div class="row">
+        <button id="save"></button>
+      </div>
+      <div class="status" id="status"></div>
+    </section>
+  </div>
+</main>
+
+<script>
+const Q = {
+  ko: [
+    "묭민을 좋아하는 이유는?",
+    "묭민 첫인상",
+    "지금의 묭민 인상",
+    "가장 좋아하는 묭민 사진",
+    "가장 좋아하는 묭민 릴스",
+    "가장 좋아하는 묭민 스타일링",
+    "가장 좋아하는 묭민 무대 장면",
+    "추천하는 묭민 영상",
+    "잊지 못할 묭민 라이브 클립",
+    "인상 깊었던 묭민 대화",
+    "묭짝민",
+    "민짝묭",
+    "가장 좋아하는 묭민 눈맞춤 순간",
+    "가장 좋아하는 묭민 스킨십 순간",
+    "용훈의 명언",
+    "민재의 명언",
+    "추천하는 묭민 포스타입",
+    "묭민은 어떤 사이인가?",
+    "용훈이 민재를 좋아하는 이유",
+    "민재가 용훈이를 좋아하는 이유",
+    "묭민이 함께 나왔으면 하는 예능",
+    "묭민이 커버했으면 하는 노래",
+    "묭민이 찍어줬으면 하는 릴스",
+    "묭민에게 어울리는 드라마",
+    "묭민에게 어울리는 연애 예능",
+    "묭민이 함께 해줬으면 하는 것",
+    "묭민과 함께 가고 싶은 곳",
+    "궁금한 묭민의 일",
+    "묭민이 나에게 준 것은?",
+    "묭민에게 하고 싶은 말"
+  ],
+  zh: [
+    "喜歡묭민的理由是？",
+    "묭민初印象",
+    "묭민現印象",
+    "最喜歡的묭민照片",
+    "最喜歡的묭민Reels",
+    "最喜歡的묭민造型",
+    "最喜歡的묭민舞台畫面",
+    "推薦的묭민影片",
+    "難忘的묭민直播片段",
+    "印象深刻的묭민對話",
+    "묭짝민",
+    "민짝묭",
+    "最喜歡的묭민對視瞬間",
+    "最喜歡的묭민肢體接觸",
+    "용훈名言",
+    "민재名言",
+    "推薦的묭민 포스타입",
+    "묭민是什麼關係？",
+    "용훈喜歡민재的原因",
+    "민재喜歡용훈的原因",
+    "希望묭민一起上的節目",
+    "希望묭민cover的歌曲",
+    "希望묭민拍的 Reels",
+    "묭민適合的連續劇",
+    "묭민適合的戀愛綜藝",
+    "希望묭민一起做的事",
+    "希望묭민一起去的地方",
+    "好奇的묭민事情？",
+    "묭민帶給了你什麼？",
+    "想對묭민說的話"
+  ]
+};
+
+const T = {
+  ko: {
+    toggle: '中文',
+    sub: '묭민에 대한 30일',
+    back: '← 뒤로',
+    placeholder: '답을 적어 주세요',
+    addPhoto: '+사진',
+    addVideo: '+영상',
+    remove: '지우기',
+    save: '저장',
+    msg: {
+      photo: '사진을 넣었어요',
+      video: '영상을 넣었어요',
+      removed: '지웠어요',
+      recording: '녹화 중…',
+      videoSaved: '영상을 저장했어요 (WebM)',
+      imageSaved: '이미지를 저장했어요',
+      saveFail: '저장에 실패했어요',
+      noRec: '이 브라우저는 영상 녹화를 지원하지 않아요',
+      imgFail: '이미지 생성에 실패했어요',
+      recFail: '녹화에 실패했어요',
+      noDownload: '이 페이지에서는 저장할 수 없어요'
+    }
+  },
+  zh: {
+    toggle: '한국어',
+    sub: '關於묭민的30天',
+    back: '← 返回',
+    placeholder: '寫下你的答案',
+    addPhoto: '+照片',
+    addVideo: '+影片',
+    remove: '移除',
+    save: '存檔',
+    msg: {
+      photo: '已放入照片',
+      video: '已放入影片',
+      removed: '已移除',
+      recording: '錄製中…',
+      videoSaved: '影片已存檔（WebM 格式）',
+      imageSaved: '圖片已存檔',
+      saveFail: '存檔失敗',
+      noRec: '此瀏覽器不支援錄影',
+      imgFail: '無法產生圖片',
+      recFail: '錄影失敗',
+      noDownload: '此頁面目前無法存檔'
+    }
+  }
+};
+
+let lang = 'ko';
+try { lang = localStorage.getItem('mm-dec-lang') || 'ko'; } catch (e) {}
+const media = {};   // n -> { kind, url, el }
+let saved = {};
+try { saved = JSON.parse(localStorage.getItem('mm-dec-answers') || '{}'); } catch (e) { saved = {}; }
+function persist(){ try { localStorage.setItem('mm-dec-answers', JSON.stringify(saved)); } catch (e) {} }
+
+const $ = id => document.getElementById(id);
+const gridView = $('gridView'), detailView = $('detailView'), grid = $('grid');
+const dText = $('dText'), preview = $('preview'), photoIn = $('photoIn'), videoIn = $('videoIn');
+let cur = 0;
+
+Q.ko.forEach((_, i) => {
+  const n = i + 1;
+  const b = document.createElement('button');
+  b.className = 'dbtn' + (saved[n] ? ' has' : '');
+  b.textContent = 'D' + n;
+  b.addEventListener('click', () => openDay(n));
+  grid.appendChild(b);
+});
+
+function setStatus(msg){ $('status').textContent = msg || ''; }
+
+function applyLang(){
+  const t = T[lang];
+  document.documentElement.lang = lang === 'ko' ? 'ko' : 'zh-Hant';
+  $('sub').textContent = t.sub;
+  $('langBtn').textContent = t.toggle;
+  $('backBtn').textContent = t.back;
+  dText.placeholder = t.placeholder;
+  $('lPhoto').textContent = t.addPhoto;
+  $('lVideo').textContent = t.addVideo;
+  $('clearMedia').textContent = t.remove;
+  $('save').textContent = t.save;
+  if (cur) $('dQ').textContent = Q[lang][cur - 1];
+}
+
+$('langBtn').addEventListener('click', () => {
+  lang = lang === 'ko' ? 'zh' : 'ko';
+  try { localStorage.setItem('mm-dec-lang', lang); } catch (e) {}
+  applyLang();
+  setStatus('');
+});
+
+function openDay(n){
+  cur = n;
+  $('dLabel').textContent = 'D' + n;
+  $('dQ').textContent = Q[lang][n - 1];
+  dText.value = saved[n] || '';
+  preview.innerHTML = '';
+  if (media[n]) preview.appendChild(media[n].el);
+  setStatus('');
+  gridView.classList.add('hidden');
+  detailView.classList.remove('hidden');
+  window.scrollTo(0, 0);
+}
+
+$('backBtn').addEventListener('click', () => {
+  detailView.classList.add('hidden');
+  gridView.classList.remove('hidden');
+  window.scrollTo(0, 0);
+});
+
+dText.addEventListener('input', () => {
+  saved[cur] = dText.value; persist();
+  const b = grid.children[cur - 1];
+  if (b) b.classList.toggle('has', !!dText.value);
+});
+
+photoIn.addEventListener('change', e => { setMedia(cur, 'image', e.target.files[0]); e.target.value = ''; });
+videoIn.addEventListener('change', e => { setMedia(cur, 'video', e.target.files[0]); e.target.value = ''; });
+$('clearMedia').addEventListener('click', () => clearMedia(cur));
+
+$('save').addEventListener('click', () => {
+  const m = media[cur];
+  if (m && m.kind === 'video') exportWebM(cur);
+  else exportPNG(cur);
+});
+
+function setMedia(n, kind, file){
+  if (!file) return;
+  clearMedia(n);
+  const url = URL.createObjectURL(file);
+  const el = document.createElement(kind === 'image' ? 'img' : 'video');
+  el.src = url;
+  if (kind === 'video') { el.controls = true; el.playsInline = true; el.preload = 'auto'; }
+  media[n] = { kind, url, el };
+  preview.innerHTML = '';
+  preview.appendChild(el);
+  setStatus(kind === 'image' ? T[lang].msg.photo : T[lang].msg.video);
+}
+
+function clearMedia(n){
+  const m = media[n];
+  if (m) { URL.revokeObjectURL(m.url); delete media[n]; }
+  preview.innerHTML = '';
+  setStatus(T[lang].msg.removed);
+}
+
+function makeCanvas(){
+  const c = document.createElement('canvas');
+  c.width = 1080; c.height = 1350;
+  return c;
+}
+
+function wrapText(ctx, text, maxW){
+  const lines = [];
+  for (const para of String(text).split('\n')) {
+    const tokens = para.match(/[A-Za-z0-9]+|[\s\S]/g) || [''];
+    let line = '';
+    for (const tk of tokens) {
+      const test = line + tk;
+      if (line && ctx.measureText(test).width > maxW) {
+        lines.push(line.trimEnd());
+        line = tk.trimStart();
+      } else {
+        line = test;
+      }
+    }
+    lines.push(line.trimEnd());
+  }
+  return lines;
+}
+
+function drawMedia(ctx, el, x, y, w, h){
+  const iw = el.videoWidth || el.naturalWidth;
+  const ih = el.videoHeight || el.naturalHeight;
+  if (!iw || !ih) return;
+  const s = Math.max(w / iw, h / ih);
+  const dw = iw * s, dh = ih * s;
+  ctx.save();
+  ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+  ctx.drawImage(el, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
+  ctx.restore();
+  ctx.lineWidth = 2; ctx.strokeStyle = '#000';
+  ctx.strokeRect(x, y, w, h);
+}
+
+function renderCard(ctx, n, el, text){
+  const W = 1080, H = 1350, L = 90, CW = W - 180;
+  const FONT = '"Noto Sans KR","Noto Sans TC",system-ui,sans-serif';
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
+
+  ctx.strokeStyle = '#000'; ctx.lineWidth = 3;
+  ctx.strokeRect(50, 50, W - 100, H - 100);
+
+  ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+  ctx.fillStyle = '#000'; ctx.font = `bold 72px ${FONT}`;
+  ctx.fillText('D' + n, L, 100);
+  ctx.font = `28px ${FONT}`;
+  ctx.textAlign = 'right'; ctx.fillText('myongmin diary', W - L, 120);
+  ctx.textAlign = 'left';
+
+  ctx.fillStyle = '#000'; ctx.fillRect(L, 196, CW, 2);
+
+  ctx.font = `bold 44px ${FONT}`;
+  let y = 236;
+  for (const line of wrapText(ctx, Q[lang][n - 1], CW)) { ctx.fillText(line, L, y); y += 58; }
+  y += 30;
+
+  if (el) {
+    const mh = 460;
+    drawMedia(ctx, el, L, y, CW, mh);
+    y += mh + 40;
+  }
+
+  ctx.font = `36px ${FONT}`; ctx.fillStyle = '#000';
+  const maxY = H - 130;
+  const aLines = wrapText(ctx, text || '', CW);
+  for (let i = 0; i < aLines.length; i++) {
+    if (y + 48 > maxY) { ctx.fillText('…', L, y); break; }
+    ctx.fillText(aLines[i], L, y); y += 48;
+  }
+}
+
+async function download(blob, name){
+  const api = window.claude && window.claude.use ? await window.claude.use('downloads') : null;
+  if (!api) throw new Error(T[lang].msg.noDownload);
+  await api.save({ filename: name, data: new Uint8Array(await blob.arrayBuffer()) });
+}
+
+function saveBlob(blob, name){
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+
+async function saveFile(blob, name){
+  if (window.claude && window.claude.use) {
+    await download(blob, name);
+  } else {
+    saveBlob(blob, name);
+  }
+}
+
+function exportPNG(n){
+  const t = T[lang].msg;
+  try {
+    const c = makeCanvas();
+    const ctx = c.getContext('2d');
+    renderCard(ctx, n, media[n] ? media[n].el : null, dText.value);
+    c.toBlob(async b => {
+      if (!b) { setStatus(t.imgFail); return; }
+      try {
+        await saveFile(b, `myongmin-diary-D${n}.png`);
+        setStatus(t.imageSaved);
+      } catch (err) {
+        setStatus(t.saveFail + ': ' + err.message);
+      }
+    }, 'image/png');
+  } catch (err) {
+    setStatus(t.imgFail + ': ' + err.message);
+  }
+}
+
+async function exportWebM(n){
+  const t = T[lang].msg;
+  if (typeof MediaRecorder === 'undefined' || !HTMLCanvasElement.prototype.captureStream) {
+    setStatus(t.noRec);
+    return;
+  }
+  const text = dText.value;
+  const m = media[n];
+  const el = m ? m.el : null;
+  const isVideo = !!(m && m.kind === 'video');
+  const c = makeCanvas();
+  const ctx = c.getContext('2d');
+  const out = new MediaStream();
+  c.captureStream(30).getVideoTracks().forEach(tr => out.addTrack(tr));
+
+  let running = true;
+  try {
+    if (isVideo) {
+      el.pause(); el.currentTime = 0;
+      const cap = el.captureStream ? el.captureStream() : (el.mozCaptureStream ? el.mozCaptureStream() : null);
+      if (cap) cap.getAudioTracks().forEach(tr => out.addTrack(tr));
+    }
+    const mime = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm']
+      .find(tp => MediaRecorder.isTypeSupported(tp)) || '';
+    const rec = new MediaRecorder(out, mime ? { mimeType: mime } : {});
+    const chunks = [];
+    rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+    const stopped = new Promise(r => { rec.onstop = r; });
+
+    const draw = () => {
+      if (!running) return;
+      renderCard(ctx, n, el, text);
+      requestAnimationFrame(draw);
+    };
+    draw();
+    rec.start(200);
+    setStatus(t.recording);
+
+    if (isVideo) {
+      await el.play();
+      await new Promise(r => { el.onended = r; });
+      el.onended = null;
+    } else {
+      await new Promise(r => setTimeout(r, 4000));
+    }
+
+    running = false;
+    rec.stop();
+    await stopped;
+    await saveFile(new Blob(chunks, { type: 'video/webm' }), `myongmin-diary-D${n}.webm`);
+    setStatus(t.videoSaved);
+  } catch (err) {
+    running = false;
+    setStatus(t.recFail + ': ' + err.message);
+  }
+}
+
+applyLang();
+</script>
+</body>
+</html>
