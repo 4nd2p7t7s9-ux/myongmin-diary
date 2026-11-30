@@ -151,7 +151,7 @@ const T = {
       video: '영상을 넣었어요',
       removed: '지웠어요',
       recording: '녹화 중…',
-      videoSaved: '영상을 저장했어요 (WebM)',
+      videoSaved: '영상을 저장했어요',
       imageSaved: '이미지를 저장했어요',
       saveFail: '저장에 실패했어요',
       noRec: '이 브라우저는 영상 녹화를 지원하지 않아요',
@@ -174,7 +174,7 @@ const T = {
       video: '已放入影片',
       removed: '已移除',
       recording: '錄製中…',
-      videoSaved: '影片已存檔（WebM 格式）',
+      videoSaved: '影片已存檔',
       imageSaved: '圖片已存檔',
       saveFail: '存檔失敗',
       noRec: '此瀏覽器不支援錄影',
@@ -437,8 +437,9 @@ async function exportWebM(n){
     el.pause(); el.currentTime = 0;
     const cap = el.captureStream ? el.captureStream() : (el.mozCaptureStream ? el.mozCaptureStream() : null);
     if (cap) cap.getAudioTracks().forEach(tr => out.addTrack(tr));
-    const mime = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm']
+    const mime = ['video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm']
       .find(tp => MediaRecorder.isTypeSupported(tp)) || '';
+    const isMp4 = mime.startsWith('video/mp4');
     const rec = new MediaRecorder(out, mime ? { mimeType: mime } : {});
     const chunks = [];
     rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
@@ -458,7 +459,8 @@ async function exportWebM(n){
     done = true;
     rec.stop();
     await stopped;
-    await saveFile(new Blob(chunks, { type: 'video/webm' }), `myongmin-diary-D${n}.webm`);
+    const outType = isMp4 ? 'video/mp4' : 'video/webm';
+    await saveFile(new Blob(chunks, { type: outType }), `myongmin-diary-D${n}.${isMp4 ? 'mp4' : 'webm'}`);
     setStatus(t.videoSaved);
   } catch (err) {
     done = true;
