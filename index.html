@@ -310,7 +310,8 @@ function wrapText(ctx, text, maxW){
   return lines;
 }
 
-// 先把文字與框線畫成一張底圖，之後每一幀只需要貼上底圖和媒體畫面，速度快很多
+// 先把文字與框線畫成一張底圖，之後每一幀只需要貼上底圖和媒體畫面
+// 版面順序：題目、答案文字、照片或影片（靠左，放在下方）
 function buildBase(n, text, hasMedia){
   const W = 1080, H = 1350, L = 90, CW = W - 180;
   const FONT = '"Noto Sans KR","Noto Sans TC",system-ui,sans-serif';
@@ -320,47 +321,44 @@ function buildBase(n, text, hasMedia){
   ctx.strokeStyle = '#000'; ctx.lineWidth = 3;
   ctx.strokeRect(50, 50, W - 100, H - 100);
 
-  ctx.textAlign = 'left'; ctx.textBaseline = 'top';
-  ctx.fillStyle = '#000'; ctx.font = `bold 72px ${FONT}`;
-  ctx.fillText('D' + n, L, 100);
-  ctx.font = `28px ${FONT}`;
-  ctx.textAlign = 'right'; ctx.fillText('myongmin diary', W - L, 120);
+  // D1 與右上角的 myongmin diary 使用同一條基線，左右對齊
+  ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = '#000';
+  ctx.font = `bold 72px ${FONT}`; ctx.textAlign = 'left';
+  ctx.fillText('D' + n, L, 170);
+  ctx.font = `28px ${FONT}`; ctx.textAlign = 'right';
+  ctx.fillText('myongmin diary', W - L, 170);
   ctx.textAlign = 'left';
-  ctx.fillRect(L, 196, CW, 2);
+  ctx.fillRect(L, 200, CW, 2);
 
   ctx.font = `bold 44px ${FONT}`;
-  let y = 236;
+  let y = 262;
   for (const line of wrapText(ctx, Q[lang][n - 1], CW)) { ctx.fillText(line, L, y); y += 58; }
-  y += 30;
+  y += 20;
 
-  let mediaRect = null;
-  if (hasMedia) {
-    const mh = 520;
-    mediaRect = { x: L, y, w: CW, h: mh };
-    y += mh + 40;
-  }
+  const mh = 460;
+  const mediaTop = H - 130 - mh;
+  const mediaRect = hasMedia ? { x: L, y: mediaTop, w: CW, h: mh } : null;
 
   ctx.font = `36px ${FONT}`; ctx.fillStyle = '#000';
-  const maxY = H - 130;
-  const aLines = wrapText(ctx, text || '', CW);
-  for (let i = 0; i < aLines.length; i++) {
-    if (y + 48 > maxY) { ctx.fillText('…', L, y); break; }
-    ctx.fillText(aLines[i], L, y); y += 48;
+  const limit = hasMedia ? mediaTop - 30 : H - 130;
+  for (const line of wrapText(ctx, text || '', CW)) {
+    if (y > limit) { ctx.fillText('…', L, y); break; }
+    ctx.fillText(line, L, y); y += 48;
   }
   return { canvas: c, mediaRect };
 }
 
-// 完整保留照片或影片畫面（不裁切），置中並留白
+// 完整保留照片或影片畫面（不裁切），靠左對齊
 function drawMediaFit(ctx, el, r){
   const iw = el.videoWidth || el.naturalWidth;
   const ih = el.videoHeight || el.naturalHeight;
   if (!iw || !ih) return;
   const s = Math.min(r.w / iw, r.h / ih);
   const dw = iw * s, dh = ih * s;
-  const x = r.x + (r.w - dw) / 2, y = r.y + (r.h - dh) / 2;
-  ctx.drawImage(el, x, y, dw, dh);
+  ctx.drawImage(el, r.x, r.y, dw, dh);
   ctx.lineWidth = 2; ctx.strokeStyle = '#000';
-  ctx.strokeRect(x, y, dw, dh);
+  ctx.strokeRect(r.x, r.y, dw, dh);
 }
 
 function drawFrame(ctx, base, el){
