@@ -58,6 +58,7 @@ input[type=file]{display:none}
         <label class="up"><span id="lPhoto"></span><input type="file" id="photoIn" accept="image/*"></label>
         <label class="up"><span id="lVideo"></span><input type="file" id="videoIn" accept="video/*"></label>
         <button class="ghost" id="clearMedia"></button>
+        <button class="ghost" id="clearText"></button>
       </div>
       <div class="preview" id="preview"></div>
       <div class="row">
@@ -145,6 +146,7 @@ const T = {
     addPhoto: '+사진',
     addVideo: '+영상',
     remove: '지우기',
+    clearText: '글 지우기',
     save: '저장',
     msg: {
       photo: '사진을 넣었어요',
@@ -168,6 +170,7 @@ const T = {
     addPhoto: '+照片',
     addVideo: '+影片',
     remove: '移除',
+    clearText: '清除文字',
     save: '存檔',
     msg: {
       photo: '已放入照片',
@@ -218,6 +221,7 @@ function applyLang(){
   $('lPhoto').textContent = t.addPhoto;
   $('lVideo').textContent = t.addVideo;
   $('clearMedia').textContent = t.remove;
+  $('clearText').textContent = t.clearText;
   $('save').textContent = t.save;
   if (cur) $('dQ').textContent = Q[lang][cur - 1];
 }
@@ -257,6 +261,14 @@ dText.addEventListener('input', () => {
 photoIn.addEventListener('change', e => { setMedia(cur, 'image', e.target.files[0]); e.target.value = ''; });
 videoIn.addEventListener('change', e => { setMedia(cur, 'video', e.target.files[0]); e.target.value = ''; });
 $('clearMedia').addEventListener('click', () => clearMedia(cur));
+
+$('clearText').addEventListener('click', () => {
+  dText.value = '';
+  saved[cur] = ''; persist();
+  const b = dayBtns ? dayBtns[cur] : grid.children[cur - 1];
+  if (b) b.classList.remove('has');
+  setStatus(T[lang].msg.removed);
+});
 
 $('save').addEventListener('click', () => {
   const m = media[cur];
