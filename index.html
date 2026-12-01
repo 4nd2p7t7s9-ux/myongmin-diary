@@ -30,7 +30,13 @@ textarea{width:100%;min-height:110px;border:1px solid #000;border-radius:0;paddi
 textarea:focus{outline:none;border-width:2px;padding:9px}
 .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;align-items:center}
 input[type=file]{display:none}
-.preview{margin-top:14px;border:1px solid #000}
+.preview{margin-top:14px}
+.pv{position:relative;border:1px solid #000}
+.wrap{position:relative}
+.wrap #clearText{position:absolute;top:8px;right:8px}
+.xbtn{font:inherit;font-size:12px;padding:3px 9px;background:#fff;color:#000;border:1px solid #000;border-radius:0;cursor:pointer}
+.xbtn:hover{background:#000;color:#fff}
+.pv .xbtn{position:absolute;top:8px;right:8px}
 .preview img,.preview video{max-width:100%;max-height:340px;display:block}
 .status{font-size:13px;margin-top:10px;min-height:1em}
 .hidden{display:none}
@@ -53,12 +59,10 @@ input[type=file]{display:none}
     <section class="box">
       <h2 class="detail-head" id="dLabel"></h2>
       <div class="q" id="dQ"></div>
-      <textarea id="dText"></textarea>
+      <div class="wrap"><textarea id="dText"></textarea><button class="xbtn" id="clearText"></button></div>
       <div class="row">
         <label class="up"><span id="lPhoto"></span><input type="file" id="photoIn" accept="image/*"></label>
         <label class="up"><span id="lVideo"></span><input type="file" id="videoIn" accept="video/*"></label>
-        <button class="ghost" id="clearMedia"></button>
-        <button class="ghost" id="clearText"></button>
       </div>
       <div class="preview" id="preview"></div>
       <div class="row">
@@ -146,7 +150,7 @@ const T = {
     addPhoto: '+사진',
     addVideo: '+영상',
     remove: '사진·영상 삭제',
-    clearText: '글 삭제',
+    clearText: '지우기',
     save: '저장',
     msg: {
       photo: '사진을 넣었어요',
@@ -170,7 +174,7 @@ const T = {
     addPhoto: '+照片',
     addVideo: '+影片',
     remove: '刪除照片／影片',
-    clearText: '清空文字',
+    clearText: '清除',
     save: '存檔',
     msg: {
       photo: '已放入照片',
@@ -220,7 +224,6 @@ function applyLang(){
   dText.placeholder = t.placeholder;
   $('lPhoto').textContent = t.addPhoto;
   $('lVideo').textContent = t.addVideo;
-  $('clearMedia').textContent = t.remove;
   $('clearText').textContent = t.clearText;
   $('save').textContent = t.save;
   if (cur) $('dQ').textContent = Q[lang][cur - 1];
@@ -238,8 +241,7 @@ function openDay(n){
   $('dLabel').textContent = 'D' + n;
   $('dQ').textContent = Q[lang][n - 1];
   dText.value = saved[n] || '';
-  preview.innerHTML = '';
-  if (media[n]) preview.appendChild(media[n].el);
+  showPreview(n);
   setStatus('');
   gridView.classList.add('hidden');
   detailView.classList.remove('hidden');
@@ -260,7 +262,6 @@ dText.addEventListener('input', () => {
 
 photoIn.addEventListener('change', e => { setMedia(cur, 'image', e.target.files[0]); e.target.value = ''; });
 videoIn.addEventListener('change', e => { setMedia(cur, 'video', e.target.files[0]); e.target.value = ''; });
-$('clearMedia').addEventListener('click', () => clearMedia(cur));
 
 $('clearText').addEventListener('click', () => {
   dText.value = '';
@@ -284,9 +285,23 @@ function setMedia(n, kind, file){
   el.src = url;
   if (kind === 'video') { el.controls = true; el.playsInline = true; el.preload = 'auto'; }
   media[n] = { kind, url, el };
-  preview.innerHTML = '';
-  preview.appendChild(el);
+  showPreview(n);
   setStatus(kind === 'image' ? T[lang].msg.photo : T[lang].msg.video);
+}
+
+function showPreview(n){
+  preview.innerHTML = '';
+  const m = media[n];
+  if (!m) return;
+  const box = document.createElement('div');
+  box.className = 'pv';
+  box.appendChild(m.el);
+  const x = document.createElement('button');
+  x.className = 'xbtn';
+  x.textContent = '×';
+  x.addEventListener('click', () => clearMedia(n));
+  box.appendChild(x);
+  preview.appendChild(box);
 }
 
 function clearMedia(n){
