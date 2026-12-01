@@ -338,59 +338,60 @@ function wrapText(ctx, text, maxW){
 }
 
 // 先把文字與框線畫成一張底圖，之後每一幀只需要貼上底圖和媒體畫面
-// 版面：標題列，然後三個框（題目、答案文字、照片或影片）
+// 版面：標題列、題目框、答案框、照片或影片框（靠左放在最下方）
 function buildBase(n, text, hasMedia){
-  const W = 1080, H = 1350, L = 90, CW = W - 180, PAD = 30;
+  const W = 1080, H = 1350, L = 90, CW = W - 180, PAD = 24;
   const FONT = '"Noto Sans KR","Noto Sans TC",system-ui,sans-serif';
   const c = makeCanvas();
   const ctx = c.getContext('2d');
   ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
   ctx.strokeStyle = '#000'; ctx.lineWidth = 3;
+  ctx.strokeRect(50, 50, W - 100, H - 100);
 
-  // 標題列：D1 與 myongmin diary 同一條基線
+  // 標題列：D1 與 myongmin diary 使用同一條基線
   ctx.textBaseline = 'alphabetic';
   ctx.fillStyle = '#000';
   ctx.font = `bold 72px ${FONT}`; ctx.textAlign = 'left';
-  ctx.fillText('D' + n, L, 150);
+  ctx.fillText('D' + n, L, 170);
   ctx.font = `28px ${FONT}`; ctx.textAlign = 'right';
-  ctx.fillText('myongmin diary', W - L, 150);
+  ctx.fillText('myongmin diary', W - L, 170);
   ctx.textAlign = 'left';
-  ctx.fillRect(L, 176, CW, 2);
+  ctx.fillRect(L, 200, CW, 2);
 
-  // 框一：題目
-  const qTop = 210, qLH = 60;
+  // 題目框
   ctx.font = `bold 44px ${FONT}`;
   const qLines = wrapText(ctx, Q[lang][n - 1], CW - PAD * 2);
-  const qH = PAD * 2 + qLines.length * qLH;
+  const qTop = 222;
+  const qH = PAD + 44 + (qLines.length - 1) * 58 + 16 + PAD;
+  ctx.lineWidth = 2; ctx.strokeStyle = '#000';
   ctx.strokeRect(L, qTop, CW, qH);
-  ctx.textBaseline = 'top';
-  let ty = qTop + PAD;
-  for (const line of qLines) { ctx.fillText(line, L + PAD, ty); ty += qLH; }
+  let qy = qTop + PAD + 44;
+  for (const line of qLines) { ctx.fillText(line, L + PAD, qy); qy += 58; }
 
-  // 框三：照片或影片（放在最下方）
-  const mh = 440;
-  const mediaTop = H - 100 - mh;
-  const aTop = qTop + qH + 30;
-  const aLH = 50;
-  const limit = hasMedia ? mediaTop - 30 : H - 100;
+  // 照片或影片框（放在最下方）
+  const mh = 460;
+  const mediaTop = H - 130 - mh;
+  const mediaRect = hasMedia ? { x: L + PAD, y: mediaTop + PAD, w: CW - PAD * 2, h: mh - PAD * 2 } : null;
+  if (hasMedia) ctx.strokeRect(L, mediaTop, CW, mh);
 
-  // 框二：答案文字（超出時截斷）
+  // 答案框：填滿題目框與媒體框之間的空間
   ctx.font = `36px ${FONT}`;
+  const aTop = qTop + qH + 24;
+  const limit = hasMedia ? mediaTop - 24 : H - 130;
   const aLines = wrapText(ctx, text || '', CW - PAD * 2);
-  const maxLines = Math.max(1, Math.floor((limit - aTop - PAD * 2) / aLH));
-  let shown = aLines;
-  if (aLines.length > maxLines) shown = [...aLines.slice(0, maxLines - 1), '…'];
-  const aH = hasMedia ? (limit - aTop) : PAD * 2 + Math.max(1, shown.length) * aLH;
-  ctx.strokeRect(L, aTop, CW, aH);
-  ctx.fillStyle = '#444';
-  let ay = aTop + PAD;
-  for (const line of shown) { ctx.fillText(line, L + PAD, ay); ay += aLH; }
-
-  let mediaRect = null;
-  if (hasMedia) {
-    ctx.strokeRect(L, mediaTop, CW, mh);
-    mediaRect = { x: L + PAD, y: mediaTop + PAD, w: CW - PAD * 2, h: mh - PAD * 2 };
+  const drawn = [];
+  let ly = aTop + PAD + 36;
+  for (const line of aLines) {
+    if (ly + 16 + PAD > limit) { drawn.push('…'); break; }
+    drawn.push(line); ly += 48;
   }
+  const lastBaseline = aTop + PAD + 36 + (drawn.length - 1) * 48;
+  const aBottom = hasMedia ? limit : Math.max(aTop + 200, lastBaseline + 16 + PAD);
+  ctx.strokeRect(L, aTop, CW, aBottom - aTop);
+  ctx.fillStyle = '#444';
+  let ay = aTop + PAD + 36;
+  for (const line of drawn) { ctx.fillText(line, L + PAD, ay); ay += 48; }
+
   return { canvas: c, mediaRect };
 }
 
@@ -400,10 +401,7 @@ function drawMediaFit(ctx, el, r){
   const ih = el.videoHeight || el.naturalHeight;
   if (!iw || !ih) return;
   const s = Math.min(r.w / iw, r.h / ih);
-  const dw = iw * s, dh = ih * s;
-  ctx.drawImage(el, r.x, r.y, dw, dh);
-  ctx.lineWidth = 2; ctx.strokeStyle = '#000';
-  ctx.strokeRect(r.x, r.y, dw, dh);
+  ctx.drawImage(el, r.x, r.y, iw * s, ih * s);
 }
 
 function drawFrame(ctx, base, el){
