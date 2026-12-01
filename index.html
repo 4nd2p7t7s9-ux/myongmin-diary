@@ -338,11 +338,41 @@ function wrapText(ctx, text, maxW){
 }
 
 // 先把文字與框線畫成一張底圖，之後每一幀只需要貼上底圖和媒體畫面
-// 版面：標題列、題目框、答案框、照片或影片框（靠左放在最下方）
-function buildBase(n, text, hasMedia){
-  const W = 1080, H = 1350, L = 90, CW = W - 180, PAD = 24;
+// 版面：標題列、題目框、答案框、照片或影片框。內容多長都會完整顯示，卡片高度會跟著變長
+function buildBase(n, text, el){
+  const W = 1080, L = 90, CW = W - 180, PAD = 30;
   const FONT = '"Noto Sans KR","Noto Sans TC",system-ui,sans-serif';
-  const c = makeCanvas();
+
+  // 第一步：量測所有內容高度
+  const meas = makeCanvas().getContext('2d');
+  meas.font = `bold 44px ${FONT}`;
+  const qLines = wrapText(meas, Q[lang][n - 1], CW - PAD * 2);
+  const qLH = 60;
+  const qTop = 222;
+  const qH = PAD * 2 + qLines.length * qLH;
+
+  meas.font = `36px ${FONT}`;
+  const aLines = wrapText(meas, text || '', CW - PAD * 2);
+  const aLH = 50;
+  const aTop = qTop + qH + 30;
+  const aH = PAD * 2 + Math.max(aLines.length, 1) * aLH;
+
+  let y = aTop + aH + 30;
+  let mediaBox = null;
+  if (el) {
+    const iw = el.videoWidth || el.naturalWidth;
+    const ih = el.videoHeight || el.naturalHeight;
+    const innerW = CW - PAD * 2;
+    let innerH = iw && ih ? innerW * ih / iw : 460;
+    innerH = Math.min(innerH, 1600);
+    mediaBox = { top: y, h: innerH + PAD * 2, img: { x: L + PAD, y: y + PAD, w: innerW, h: innerH } };
+    y += mediaBox.h + 30;
+  }
+  const H = Math.max(1350, y + 100);
+
+  // 第二步：依高度畫出卡片
+  const c = document.createElement('canvas');
+  c.width = W; c.height = H;
   const ctx = c.getContext('2d');
   ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
   ctx.strokeStyle = '#000'; ctx.lineWidth = 3;
@@ -359,40 +389,23 @@ function buildBase(n, text, hasMedia){
   ctx.fillRect(L, 200, CW, 2);
 
   // 題目框
-  ctx.font = `bold 44px ${FONT}`;
-  const qLines = wrapText(ctx, Q[lang][n - 1], CW - PAD * 2);
-  const qTop = 222;
-  const qH = PAD + 44 + (qLines.length - 1) * 58 + 16 + PAD;
+  ctx.textBaseline = 'top';
   ctx.lineWidth = 2; ctx.strokeStyle = '#000';
   ctx.strokeRect(L, qTop, CW, qH);
-  let qy = qTop + PAD + 44;
-  for (const line of qLines) { ctx.fillText(line, L + PAD, qy); qy += 58; }
+  ctx.font = `bold 44px ${FONT}`; ctx.fillStyle = '#000';
+  let qy = qTop + PAD;
+  for (const line of qLines) { ctx.fillText(line, L + PAD, qy); qy += qLH; }
 
-  // 照片或影片框（放在最下方）
-  const mh = 460;
-  const mediaTop = H - 130 - mh;
-  const mediaRect = hasMedia ? { x: L + PAD, y: mediaTop + PAD, w: CW - PAD * 2, h: mh - PAD * 2 } : null;
-  if (hasMedia) ctx.strokeRect(L, mediaTop, CW, mh);
+  // 答案框（全部顯示，不截斷）
+  ctx.strokeRect(L, aTop, CW, aH);
+  ctx.font = `36px ${FONT}`; ctx.fillStyle = '#444';
+  let ay = aTop + PAD;
+  for (const line of aLines) { ctx.fillText(line, L + PAD, ay); ay += aLH; }
 
-  // 答案框：填滿題目框與媒體框之間的空間
-  ctx.font = `36px ${FONT}`;
-  const aTop = qTop + qH + 24;
-  const limit = hasMedia ? mediaTop - 24 : H - 130;
-  const aLines = wrapText(ctx, text || '', CW - PAD * 2);
-  const drawn = [];
-  let ly = aTop + PAD + 36;
-  for (const line of aLines) {
-    if (ly + 16 + PAD > limit) { drawn.push('…'); break; }
-    drawn.push(line); ly += 48;
-  }
-  const lastBaseline = aTop + PAD + 36 + (drawn.length - 1) * 48;
-  const aBottom = hasMedia ? limit : Math.max(aTop + 200, lastBaseline + 16 + PAD);
-  ctx.strokeRect(L, aTop, CW, aBottom - aTop);
-  ctx.fillStyle = '#444';
-  let ay = aTop + PAD + 36;
-  for (const line of drawn) { ctx.fillText(line, L + PAD, ay); ay += 48; }
+  // 照片或影片框
+  if (mediaBox) ctx.strokeRect(L, mediaBox.top, CW, mediaBox.h);
 
-  return { canvas: c, mediaRect };
+  return { canvas: c, mediaRect: mediaBox ? mediaBox.img : null };
 }
 
 // 完整保留照片或影片畫面（不裁切），靠左對齊
@@ -437,7 +450,7 @@ function exportPNG(n){
   try {
     const m = media[n];
     const el = m ? m.el : null;
-    const base = buildBase(n, dText.value, !!el);
+    const base = buildBase(n, dText.value, el);
     const c = makeCanvas();
     const ctx = c.getContext('2d');
     drawFrame(ctx, base, el);
@@ -464,7 +477,7 @@ async function exportWebM(n){
     return;
   }
   const el = m.el;
-  const base = buildBase(n, dText.value, true);
+  const base = buildBase(n, dText.value, el);
   const c = makeCanvas();
   const ctx = c.getContext('2d');
   drawFrame(ctx, base, el);
